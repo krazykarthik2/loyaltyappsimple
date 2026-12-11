@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barber Loyalty — Dash</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Blade &amp; Co. <span class="admin-tag">DASH</span></h1>
+      </div>
+    </header>
+
+    <nav class="top-nav">
+      <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+      <button class="nav-btn" data-tab="styles">Styles</button>
+      <button class="nav-btn" data-tab="settings">Settings</button>
+      <button class="nav-btn" data-tab="account">Account</button>
+    </nav>
+
+    <main>
+      <!-- DASHBOARD TAB -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Maps Reviews</span>
+            <strong id="dash-maps" class="stat-val">0</strong>
+            <span class="stat-sub">Sent to Google Maps</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Private Feedbacks</span>
+            <strong id="dash-feedbacks" class="stat-val">0</strong>
+            <span class="stat-sub">Below 4 stars</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total Cuts</span>
+            <strong id="dash-cuts" class="stat-val">0</strong>
+            <span class="stat-sub">Registered via app</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Free Cuts Given</span>
+            <strong id="dash-free" class="stat-val">0</strong>
+            <span class="stat-sub" id="dash-rule">Every 5th cut free</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Recent Cuts</h3>
+          <div id="dash-recent-cuts" class="list-stack">
+            <p class="muted">Sign in on Account tab to load dashboard.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- STYLES TAB -->
+      <section id="tab-styles" class="tab-panel">
+        <div class="card">
+          <h3 id="style-form-title">Add New Style</h3>
+          <form id="style-form" class="inline-form">
+            <input type="hidden" id="edit-style-id" />
+            <input type="text" id="style-name" placeholder="Style name" required />
+            <input type="file" id="style-file" accept="image/*" />
+            <button type="submit" class="btn-primary" style="width:auto;" id="style-submit-btn">Add Style</button>
+            <button type="button" class="btn-ghost hidden" id="style-cancel-btn">Cancel</button>
+          </form>
+          <p class="muted" style="margin-top:0.5rem; font-size:0.8rem;">Images are compressed locally and stored as PNG on the backend.</p>
+        </div>
+        <div id="dash-styles-grid" class="styles-grid"></div>
+      </section>
+
+      <!-- SETTINGS TAB -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card">
+          <h2>Loyalty Settings</h2>
+          <form id="settings-form" style="margin-top:0.75rem;">
+            <label>Stars required for a free cut
+              <input type="number" id="setting-n" min="1" max="50" required />
+            </label>
+            <label>Days without a cut before reminder
+              <input type="number" id="setting-x" min="1" max="365" required />
+            </label>
+            <label>Google Maps Review URL
+              <input type="url" id="setting-maps-url" required />
+            </label>
+            <button type="submit" class="btn-primary">Save Settings</button>
+            <p id="settings-msg" class="muted" style="margin-top:0.5rem;"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- ACCOUNT TAB -->
+      <section id="tab-account" class="tab-panel">
+        <div id="dash-auth-view" class="card">
+          <h2>Admin Sign In</h2>
+          <form id="dash-auth-form" style="margin-top:0.75rem;">
+            <label>Email
+              <input type="email" id="dash-email" placeholder="admin@barber.local" required />
+            </label>
+            <label>Password
+              <input type="password" id="dash-password" placeholder="••••••••" required />
+            </label>
+            <button type="submit" class="btn-primary">Sign In</button>
+            <p class="hint">Demo admin: <code>admin@barber.local</code> / <code>admin123</code></p>
+            <p id="dash-auth-error" class="error-msg"></p>
+          </form>
+        </div>
+
+        <div id="dash-profile-view" class="card hidden">
+          <div class="row-between">
+            <div>
+              <p class="muted">Signed in as Admin</p>
+              <h2 id="dash-prof-email">—</h2>
+            </div>
+            <button id="dash-logout-btn" class="btn-ghost">Sign Out</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

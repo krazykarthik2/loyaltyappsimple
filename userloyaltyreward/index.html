@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barber Loyalty — User</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Blade &amp; Co.</h1>
+      </div>
+      <div class="theme-picker" title="Customize Accent">
+        <button class="swatch" data-color="#0f766e" style="background:#0f766e"></button>
+        <button class="swatch" data-color="#18181b" style="background:#18181b"></button>
+        <button class="swatch" data-color="#b45309" style="background:#b45309"></button>
+        <button class="swatch" data-color="#4338ca" style="background:#4338ca"></button>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- CUT TAB -->
+      <section id="tab-cut" class="tab-panel active">
+        <div id="cut-reminder" class="alert-banner hidden">
+          <span>✂️</span>
+          <span id="cut-reminder-text">It's been a while! Time for a fresh cut.</span>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <h2>Loyalty Progress</h2>
+              <p class="muted" id="cut-progress-text">0 / 4 stars toward your free cut</p>
+            </div>
+            <span id="free-cut-badge" class="badge hidden">FREE CUT READY</span>
+          </div>
+          <div class="progress-bar">
+            <div id="cut-progress-fill" class="progress-fill" style="width:0%"></div>
+          </div>
+          <button id="register-cut-btn" class="btn-primary" style="margin-top:1rem;">Register Cut</button>
+        </div>
+
+        <div id="qr-modal" class="card hidden" style="text-align:center;">
+          <h3>Show to Barber</h3>
+          <p class="muted">Barber will capture your photo and scan this QR</p>
+          <div id="qr-container" class="qr-box"></div>
+          <code id="qr-token-text" class="ref-badge"></code>
+          <p class="muted" style="margin-top:0.5rem; font-size:0.8rem;">Expires in 10 minutes</p>
+        </div>
+
+        <div class="card">
+          <h3>Cut Timeline</h3>
+          <div id="cut-timeline" class="timeline"></div>
+        </div>
+      </section>
+
+      <!-- STYLES TAB -->
+      <section id="tab-styles" class="tab-panel">
+        <div class="section-head">
+          <h2>Haircut Styles</h2>
+          <p class="muted">Tap ★ to pin favorites to the top</p>
+        </div>
+        <div id="styles-grid" class="styles-grid"></div>
+      </section>
+
+      <!-- GOOGLE REVIEW TAB -->
+      <section id="tab-review" class="tab-panel">
+        <div class="card">
+          <h2>Rate Your Experience</h2>
+          <p class="muted">Tap a star to let us know how your cut went.</p>
+          <div class="star-rating" id="star-rating">
+            <button type="button" data-star="1">★</button>
+            <button type="button" data-star="2">★</button>
+            <button type="button" data-star="3">★</button>
+            <button type="button" data-star="4">★</button>
+            <button type="button" data-star="5">★</button>
+          </div>
+
+          <div id="feedback-box" class="hidden">
+            <label>Tell us how we can improve
+              <textarea id="feedback-text" rows="4" placeholder="Share your feedback..."></textarea>
+            </label>
+            <button id="submit-feedback-btn" class="btn-primary">Send Private Feedback</button>
+          </div>
+
+          <div id="maps-box" class="hidden">
+            <p class="success-msg">Thank you! Redirecting you to Google Maps...</p>
+            <a id="maps-link" href="#" target="_blank" class="btn-primary" style="display:inline-block; text-align:center; text-decoration:none; margin-top:0.75rem;">Open Google Maps Review</a>
+          </div>
+
+          <p id="review-status" class="muted" style="margin-top:0.75rem;"></p>
+        </div>
+      </section>
+
+      <!-- ACCOUNT TAB -->
+      <section id="tab-account" class="tab-panel">
+        <div id="auth-view" class="card">
+          <div class="segmented">
+            <button id="mode-login" class="seg-btn active">Sign In</button>
+            <button id="mode-register" class="seg-btn">Create Account</button>
+          </div>
+          <form id="auth-form">
+            <label>Email
+              <input type="email" id="auth-email" placeholder="you@example.com" required />
+            </label>
+            <label>Password
+              <input type="password" id="auth-password" placeholder="••••••••" required />
+            </label>
+            <label id="referral-field" class="hidden">Referral Code
+              <input type="text" id="auth-referral" placeholder="e.g. BARBER01" />
+            </label>
+            <button type="submit" class="btn-primary" id="auth-submit">Sign In</button>
+            <p class="hint">Demo user: <code>user@barber.local</code> / <code>user123</code></p>
+            <p id="auth-error" class="error-msg"></p>
+          </form>
+        </div>
+
+        <div id="profile-view" class="hidden">
+          <div class="card">
+            <div class="row-between">
+              <div>
+                <p class="muted">Signed in as</p>
+                <h2 id="prof-email">—</h2>
+              </div>
+              <button id="logout-btn" class="btn-ghost">Sign Out</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">Stars Earned</span>
+              <strong id="prof-stars" class="stat-val">0</strong>
+              <span class="stat-sub" id="prof-star-rule">4 stars = 1 free cut</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Referrals</span>
+              <strong id="prof-referrals" class="stat-val">0</strong>
+              <span class="stat-sub">2 referrals = 1 star</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Total Cuts</span>
+              <strong id="prof-cuts" class="stat-val">0</strong>
+              <span class="stat-sub" id="prof-free-cuts">0 free claimed</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="muted">Your Referral Code</p>
+            <div class="row-between" style="margin-top:0.5rem;">
+              <code id="prof-ref-code" class="ref-badge">—</code>
+              <button id="copy-ref-btn" class="btn-ghost">Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="cut">Cut</button>
+      <button class="nav-btn" data-tab="styles">Styles</button>
+      <button class="nav-btn" data-tab="review">Review</button>
+      <button class="nav-btn" data-tab="account">Account</button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

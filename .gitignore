@@ -1,0 +1,9 @@
+node_modules/
+*.db
+release/
+userloyaltyreward-android/.gradle/
+userloyaltyreward-android/app/build/
+userloyaltyreward-android/build/
+adminloyaltyreward-android/.gradle/
+adminloyaltyreward-android/app/build/
+adminloyaltyreward-android/build/

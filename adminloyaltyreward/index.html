@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barber Loyalty — Admin</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Blade &amp; Co. <span class="admin-tag">ADMIN</span></h1>
+      </div>
+      <div class="theme-picker" title="Customize Accent">
+        <button class="swatch" data-color="#0f766e" style="background:#0f766e"></button>
+        <button class="swatch" data-color="#18181b" style="background:#18181b"></button>
+        <button class="swatch" data-color="#b45309" style="background:#b45309"></button>
+        <button class="swatch" data-color="#4338ca" style="background:#4338ca"></button>
+      </div>
+    </header>
+
+    <nav class="top-nav">
+      <button class="nav-btn active" data-tab="cuts">Cuts</button>
+      <button class="nav-btn" data-tab="styles">Styles</button>
+      <button class="nav-btn" data-tab="review">Review</button>
+      <button class="nav-btn" data-tab="account">Account</button>
+    </nav>
+
+    <main>
+      <!-- CUTS TAB: 4-STEP WIZARD -->
+      <section id="tab-cuts" class="tab-panel active">
+        <!-- Step 1: Scan Customer QR -->
+        <div id="cut-step-1" class="card">
+          <h2>1. Scan Customer QR</h2>
+          <p class="muted">Scan with camera or enter the customer's QR token.</p>
+          <div class="btn-row" style="margin:0.75rem 0;">
+            <button id="scan-qr-cam-btn" class="btn-ghost" type="button">Scan QR via Camera</button>
+          </div>
+          <label>QR Token
+            <input type="text" id="qr-token-input" placeholder="e.g. CUT-A1B2C3D4..." />
+          </label>
+          <button id="lookup-qr-btn" class="btn-primary" type="button">Next</button>
+          <p id="qr-lookup-error" class="error-msg"></p>
+        </div>
+
+        <!-- Step 2: Capture Customer Photo -->
+        <div id="cut-step-2" class="card hidden">
+          <h2>2. Capture Customer Photo</h2>
+          <p class="muted" id="photo-customer-email">Take a photo of the customer.</p>
+          <div class="camera-box">
+            <video id="cam-video" autoplay playsinline class="hidden"></video>
+            <canvas id="cam-canvas" class="hidden"></canvas>
+            <img id="photo-preview" class="hidden" alt="Captured customer" />
+            <div id="cam-placeholder" class="cam-placeholder">Camera preview</div>
+          </div>
+          <div class="btn-row">
+            <button id="back-to-qr-btn" class="btn-ghost" type="button">Back</button>
+            <button id="start-cam-btn" class="btn-ghost" type="button">Start Camera</button>
+            <button id="capture-photo-btn" class="btn-primary" type="button">Capture Photo</button>
+            <button id="demo-photo-btn" class="btn-ghost" type="button">Demo Snapshot</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Compare & Authorize -->
+        <div id="cut-step-3" class="card hidden">
+          <h2>3. Is customer same as before?</h2>
+          <p class="muted">Compare the current photo with the previous cut photo.</p>
+          <div class="compare-grid">
+            <div>
+              <span class="muted">Current Photo</span>
+              <img id="compare-current" class="compare-img" alt="Current" />
+            </div>
+            <div>
+              <span class="muted">Previous Cut Photo</span>
+              <img id="compare-previous" class="compare-img hidden" alt="Previous" />
+              <div id="no-prev-photo" class="cam-placeholder" style="height:140px; border:1px dashed var(--border); border-radius:10px;">No previous photo</div>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:1rem;">
+            <button id="go-back-btn" class="btn-primary" style="background:#dc2626;" type="button">Go Back</button>
+            <button id="authorize-cut-btn" class="btn-primary" style="background:#059669;" type="button">Authorize</button>
+          </div>
+          <p id="cut-error-msg" class="error-msg"></p>
+        </div>
+
+        <!-- Step 4: Success Screen -->
+        <div id="cut-step-4" class="card hidden" style="text-align:center;">
+          <h2 id="cut-success-title">Cut Registered</h2>
+          <p id="cut-success-type" class="stat-val" style="margin:0.75rem 0;">Normal Cut</p>
+          <p id="cut-success-detail" class="muted"></p>
+          <button id="new-cut-btn" class="btn-primary" style="margin-top:1.25rem;" type="button">Register Another Cut</button>
+        </div>
+      </section>
+
+      <!-- STYLES TAB -->
+      <section id="tab-styles" class="tab-panel">
+        <div class="section-head">
+          <h2>Haircut Styles</h2>
+          <p class="muted">Tap ★ to pin favorites to the top</p>
+        </div>
+        <div id="admin-styles-grid" class="styles-grid"></div>
+      </section>
+
+      <!-- REVIEW TAB -->
+      <section id="tab-review" class="tab-panel">
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <h2>Google Maps Redirects</h2>
+              <p class="muted">Users who rated 4 or 5 stars and were sent to Google Maps</p>
+            </div>
+            <strong id="rev-maps-count" class="stat-val">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Private Feedbacks</h3>
+          <div id="rev-feedback-list" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- ACCOUNT TAB -->
+      <section id="tab-account" class="tab-panel">
+        <div id="admin-auth-view" class="card">
+          <h2>Admin Sign In</h2>
+          <form id="admin-auth-form" style="margin-top:0.75rem;">
+            <label>Email
+              <input type="email" id="admin-email" placeholder="admin@barber.local" required />
+            </label>
+            <label>Password
+              <input type="password" id="admin-password" placeholder="••••••••" required />
+            </label>
+            <button type="submit" class="btn-primary">Sign In</button>
+            <p class="hint">Demo admin: <code>admin@barber.local</code> / <code>admin123</code></p>
+            <p id="admin-auth-error" class="error-msg"></p>
+          </form>
+        </div>
+
+        <div id="admin-profile-view" class="card hidden">
+          <div class="row-between">
+            <div>
+              <p class="muted">Signed in as Admin</p>
+              <h2 id="admin-prof-email">—</h2>
+            </div>
+            <button id="admin-logout-btn" class="btn-ghost">Sign Out</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
