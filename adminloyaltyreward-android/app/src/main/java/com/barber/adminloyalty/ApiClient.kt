@@ -8,7 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object ApiClient {
-    const val BASE_URL = "http://barberloyalty.local:3000"
+    const val BASE_URL = "http://192.168.29.44:3000"
     var token: String = ""
 
     suspend fun request(path: String, method: String = "GET", body: JSONObject? = null): String =

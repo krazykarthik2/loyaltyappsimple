@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blade &amp; Co. — Barber Loyalty Pitch Deck</title>
+  <style>
+    :root {
+      --bg: #0f0f11;
+      --surface: #18181b;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #2dd4bf;
+      --border: #27272a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      letter-spacing: -0.02em;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .deck {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 4rem;
+    }
+    .slide {
+      display: none;
+      max-width: 820px;
+      width: 100%;
+      animation: fadeUp 0.35s ease;
+    }
+    .slide.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .eyebrow {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      line-height: 1.08;
+      font-weight: 800;
+      margin-bottom: 1.25rem;
+    }
+    p.lead {
+      font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 680px;
+    }
+    .metric {
+      display: inline-block;
+      margin-top: 2rem;
+      padding: 0.85rem 1.4rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.25rem 2.5rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .btn-group { display: flex; gap: 0.5rem; }
+    button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <section class="slide active">
+      <div class="eyebrow">Blade &amp; Co. Loyalty</div>
+      <h1>Zero-Cost Loyalty &amp; Review Engine for Barber Shops.</h1>
+      <p class="lead">Built exclusively for shops that already have a POS computer at the front desk.</p>
+      <div class="metric">$0 / month server cost</div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">The Problem</div>
+      <h1>Paper punch cards get lost. SaaS tools charge $100+/mo.</h1>
+      <p class="lead">Barberships lose repeat visits and 5-star Google reviews while paying for bloated cloud subscriptions they don't need.</p>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">The Solution</div>
+      <h1>Use the POS computer you already own.</h1>
+      <p class="lead">A single lightweight executable installs the backend and Dash console on your shop PC and auto-starts on boot.</p>
+      <div class="metric">Runs locally on Windows</div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Zero Cloud Overhead</div>
+      <h1>SQLite + Express + Local PNG Storage.</h1>
+      <p class="lead">No AWS bills, no database hosting, no third-party lock-in. Minimal CPU and memory load alongside your POS.</p>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Organic Google Maps Reviews</div>
+      <h1>Route 4–5★ clients to Google Maps. Keep &lt;4★ private.</h1>
+      <p class="lead">Happy clients boost your public Google Maps ranking organically; unhappy feedback goes privately to your Dash inbox.</p>
+      <div class="metric">Higher Maps ranking, zero ad spend</div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Anti-Fraud Verification</div>
+      <h1>QR Scan + Live Photo vs. Previous Cut Photo.</h1>
+      <p class="lead">Barbers scan the client's QR, snap a live photo, and compare it side-by-side with their previous cut before authorizing.</p>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Behavior Tuning</div>
+      <h1>Automatic 28-day local cut reminders.</h1>
+      <p class="lead">WorkManager schedules a reminder notification on the client's phone after x days without a cut—bringing them back before they drift.</p>
+      <div class="metric">Configurable x-day cycle</div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Star &amp; Referral Flywheel</div>
+      <h1>1 Cut = 1 Star. 2 Referrals = 1 Star.</h1>
+      <p class="lead">Every n stars unlocks a free cut automatically. Clients actively refer friends to earn their next free cut faster.</p>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">In-Chair Experience</div>
+      <h1>2-Column Style Book with Full-Screen Preview.</h1>
+      <p class="lead">Clients browse haircuts, favorite styles to the top, and tap any style full-screen to show their barber in the chair.</p>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">The Return</div>
+      <h1>More repeat cuts. More 5★ reviews. $0 SaaS fees.</h1>
+      <p class="lead">A self-hosted, minimal-load system that pays for itself from day one.</p>
+      <div class="metric">github.com/krazykarthik2/loyaltyappsimple</div>
+    </section>
+  </div>
+
+  <footer class="controls">
+    <span id="counter">1 / 10</span>
+    <div class="btn-group">
+      <button id="prev-btn">Prev</button>
+      <button id="next-btn">Next</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const counter = document.getElementById('counter');
+    let idx = 0;
+
+    function show(i) {
+      idx = (i + slides.length) % slides.length;
+      slides.forEach((s, n) => s.classList.toggle('active', n === idx));
+      counter.textContent = `${idx + 1} / ${slides.length}`;
+    }
+
+    document.getElementById('prev-btn').addEventListener('click', () => show(idx - 1));
+    document.getElementById('next-btn').addEventListener('click', () => show(idx + 1));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') show(idx + 1);
+      if (e.key === 'ArrowLeft') show(idx - 1);
+    });
+  </script>
+</body>
+</html>

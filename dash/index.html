@@ -12,12 +12,24 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-dot"></span>
-        <h1>Blade &amp; Co. <span class="admin-tag">DASH</span></h1>
+        <h1>Blade &amp; Co.</h1>
+      </div>
+      <div class="theme-toggle" role="group" aria-label="Theme">
+        <button type="button" class="theme-btn active" data-theme="system" title="System">
+          <span class="material-symbols-outlined">brightness_auto</span>
+        </button>
+        <button type="button" class="theme-btn" data-theme="light" title="Light">
+          <span class="material-symbols-outlined">light_mode</span>
+        </button>
+        <button type="button" class="theme-btn" data-theme="dark" title="Dark">
+          <span class="material-symbols-outlined">dark_mode</span>
+        </button>
       </div>
     </header>
 
     <nav class="top-nav">
       <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+      <button class="nav-btn" data-tab="customers">Customers</button>
       <button class="nav-btn" data-tab="styles">Styles</button>
       <button class="nav-btn" data-tab="settings">Settings</button>
       <button class="nav-btn" data-tab="account">Account</button>
@@ -55,6 +67,15 @@
             <p class="muted">Sign in on Account tab to load dashboard.</p>
           </div>
         </div>
+      </section>
+
+      <!-- CUSTOMERS TAB -->
+      <section id="tab-customers" class="tab-panel">
+        <div class="card">
+          <h3>Customer Search</h3>
+          <input type="text" id="customer-search" placeholder="Search by name or email..." />
+        </div>
+        <div id="customers-list" class="list-stack"></div>
       </section>
 
       <!-- STYLES TAB -->

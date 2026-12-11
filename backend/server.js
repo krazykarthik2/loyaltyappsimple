@@ -96,10 +96,12 @@ function getUserCutStats(userId) {
 
 // --- AUTH ROUTES ---
 app.post('/api/auth/register', (req, res) => {
-  const { email, password, referral_code } = req.body || {};
+  const { name, email, password, referral_code } = req.body || {};
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
   }
+  const cleanEmail = email.trim().toLowerCase();
+  const displayName = (name && name.trim()) ? name.trim() : cleanEmail.split('@')[0];
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email.trim().toLowerCase());
   if (existing) {
     return res.status(409).json({ error: 'Email already registered' });
@@ -116,9 +118,9 @@ app.post('/api/auth/register', (req, res) => {
 
   const newCode = 'BRB' + crypto.randomBytes(3).toString('hex').toUpperCase();
   const result = db.prepare(`
-    INSERT INTO users (email, password_hash, role, referral_code, referred_by)
-    VALUES (?, ?, 'user', ?, ?)
-  `).run(email.trim().toLowerCase(), hashPassword(password), newCode, referredById);
+    INSERT INTO users (name, email, password_hash, role, referral_code, referred_by)
+    VALUES (?, ?, ?, 'user', ?, ?)
+  `).run(displayName, cleanEmail, hashPassword(password), newCode, referredById);
 
   if (referredById) {
     const referrer = db.prepare('SELECT referrals_count, stars FROM users WHERE id = ?').get(referredById);
@@ -327,6 +329,24 @@ app.get('/api/admin/dashboard', authMiddleware, adminMiddleware, (req, res) => {
   });
 });
 
+app.get('/api/admin/customers', authMiddleware, adminMiddleware, (req, res) => {
+  const q = (req.query.q || '').trim().toLowerCase();
+  const customers = db.prepare(`
+    SELECT id, name, email, referral_code, referrals_count, stars, total_cuts, free_cuts_claimed, created_at
+    FROM users
+    WHERE role = 'user' AND (LOWER(name) LIKE ? OR LOWER(email) LIKE ?)
+    ORDER BY created_at DESC
+    LIMIT 50
+  `).all(`%${q}%`, `%${q}%`);
+
+  const cutsStmt = db.prepare('SELECT id, is_free, photo_data, created_at FROM cuts WHERE user_id = ? ORDER BY created_at DESC LIMIT 10');
+  const withHistory = customers.map(c => ({
+    ...c,
+    cuts: cutsStmt.all(c.id)
+  }));
+  res.json(withHistory);
+});
+
 app.get('/api/admin/reviews', authMiddleware, adminMiddleware, (req, res) => {
   const mapsRedirects = db.prepare('SELECT COUNT(*) as c FROM reviews WHERE redirected_to_maps = 1').get().c;
   const feedbacks = db.prepare(`
@@ -350,7 +370,7 @@ app.post('/api/admin/cuts/lookup', authMiddleware, adminMiddleware, (req, res) =
   if (new Date(qr.expires_at).getTime() < Date.now()) {
     return res.status(400).json({ error: 'QR token has expired' });
   }
-  const customer = db.prepare('SELECT id, email, stars FROM users WHERE id = ?').get(qr.user_id);
+  const customer = db.prepare('SELECT id, name, email, stars FROM users WHERE id = ?').get(qr.user_id);
   if (!customer) return res.status(404).json({ error: 'Customer not found' });
 
   const lastCut = db.prepare(`
@@ -361,6 +381,7 @@ app.post('/api/admin/cuts/lookup', authMiddleware, adminMiddleware, (req, res) =
 
   res.json({
     token: qr.token,
+    user_name: customer.name || customer.email,
     user_email: customer.email,
     previous_photo: lastCut ? lastCut.photo_data : ''
   });
@@ -440,14 +461,15 @@ app.post('/api/admin/cuts/register', authMiddleware, adminMiddleware, (req, res)
       .run(customer.id);
   }
 
-  const updated = db.prepare('SELECT email, stars, total_cuts, free_cuts_claimed FROM users WHERE id = ?').get(customer.id);
+  const updated = db.prepare('SELECT name, email, stars, total_cuts, free_cuts_claimed FROM users WHERE id = ?').get(customer.id);
+  const displayName = updated.name || updated.email;
   res.json({
     success: true,
     is_free: Boolean(isFree),
     customer: updated,
     message: isFree
-      ? `Free cut applied for ${updated.email}! (${n} stars redeemed)`
-      : `Paid cut registered for ${updated.email}. (+1 star)`
+      ? `Free cut applied for ${displayName}! (${n} stars redeemed)`
+      : `Paid cut registered for ${displayName}. (+1 star)`
   });
 });
 

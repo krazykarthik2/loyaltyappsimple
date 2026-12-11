@@ -2,14 +2,17 @@ const API_BASE = window.location.origin.startsWith('http') ? window.location.ori
 
 let dashToken = localStorage.getItem('dash_token') || '';
 
-const savedAccent = localStorage.getItem('dash_accent');
-if (savedAccent) document.documentElement.style.setProperty('--accent', savedAccent);
-document.querySelectorAll('.swatch').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const color = btn.dataset.color;
-    document.documentElement.style.setProperty('--accent', color);
-    localStorage.setItem('dash_accent', color);
+const savedTheme = localStorage.getItem('dash_theme') || 'system';
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('dash_theme', theme);
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.theme === theme);
   });
+}
+applyTheme(savedTheme);
+document.querySelectorAll('.theme-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
 });
 
 async function api(path, options = {}) {
@@ -63,6 +66,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 
     if (dashToken) {
       if (tab === 'dashboard') loadDashboard();
+      if (tab === 'customers') loadCustomers();
       if (tab === 'styles') loadStyles();
       if (tab === 'settings') loadSettings();
     }
@@ -145,6 +149,46 @@ async function loadDashboard() {
     `).join('');
   }
 }
+
+// Customers
+async function loadCustomers(q = '') {
+  if (!dashToken) return;
+  const customers = await api(`/api/admin/customers?q=${encodeURIComponent(q)}`);
+  const list = document.getElementById('customers-list');
+  if (customers.length === 0) {
+    list.innerHTML = '<div class="card"><p class="muted">No customers found.</p></div>';
+    return;
+  }
+  list.innerHTML = customers.map(c => `
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <strong>${c.name || c.email}</strong>
+          <div class="muted" style="font-size:0.8rem;">${c.email} • Code: ${c.referral_code}</div>
+        </div>
+        <div style="text-align:right; font-size:0.85rem;">
+          <strong>${c.stars} stars</strong>
+          <div class="muted">${c.total_cuts} cuts • ${c.free_cuts_claimed} free • ${c.referrals_count} refs</div>
+        </div>
+      </div>
+      ${c.cuts.length ? `
+        <div style="display:flex; gap:0.5rem; overflow-x:auto; margin-top:0.75rem;">
+          ${c.cuts.map(cut => `
+            <div style="min-width:90px; font-size:0.75rem; text-align:center;">
+              ${cut.photo_data ? `<img src="${cut.photo_data}" style="width:72px; height:72px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" />` : `<div style="width:72px; height:72px; border-radius:8px; border:1px dashed var(--border); display:flex; align-items:center; justify-content:center; margin:0 auto;" class="muted">No photo</div>`}
+              <div style="margin-top:0.25rem;">${cut.is_free ? 'Free' : 'Paid'}</div>
+              <div class="muted">${new Date(cut.created_at + 'Z').toLocaleDateString()}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<p class="muted" style="margin-top:0.5rem; font-size:0.8rem;">No cuts yet.</p>'}
+    </div>
+  `).join('');
+}
+
+document.getElementById('customer-search').addEventListener('input', (e) => {
+  loadCustomers(e.target.value);
+});
 
 // Styles: Add, Edit, Delete with local PNG compression
 async function loadStyles() {

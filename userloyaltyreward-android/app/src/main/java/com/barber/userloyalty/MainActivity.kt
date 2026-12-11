@@ -1,15 +1,22 @@
 package com.barber.userloyalty
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +30,7 @@ import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -34,27 +42,55 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.autofill.AutofillNode
+import androidx.compose.ui.autofill.AutofillType
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalAutofill
+import androidx.compose.ui.platform.LocalAutofillTree
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import coil.compose.AsyncImage
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF0F766E),
+    onPrimary = Color.White,
     background = Color(0xFFF8F8F6),
+    onBackground = Color(0xFF18181B),
     surface = Color.White,
-    surfaceVariant = Color(0xFFF1F1EE)
+    onSurface = Color(0xFF18181B),
+    surfaceVariant = Color(0xFFF1F1EE),
+    onSurfaceVariant = Color(0xFF52525B),
+    outline = Color(0xFFD4D4D8)
 )
 
 private val DarkColors = darkColorScheme(
     primary = Color(0xFF2DD4BF),
+    onPrimary = Color(0xFF042F2E),
     background = Color(0xFF121212),
+    onBackground = Color(0xFFF4F4F5),
     surface = Color(0xFF1E1E1E),
-    surfaceVariant = Color(0xFF2A2A2A)
+    onSurface = Color(0xFFF4F4F5),
+    surfaceVariant = Color(0xFF2A2A2A),
+    onSurfaceVariant = Color(0xFFA1A1AA),
+    outline = Color(0xFF3F3F46)
 )
 
 class MainActivity : ComponentActivity() {
@@ -71,11 +107,17 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun UserLoyaltyApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("user_auth_prefs", Context.MODE_PRIVATE) }
     val tabs = listOf("Cut", "Styles", "Review", "Account")
     val icons = listOf(Icons.Filled.ContentCut, Icons.Filled.Face, Icons.Filled.Star, Icons.Filled.Person)
     var selectedTab by remember { mutableIntStateOf(0) }
     var cutRefreshTrigger by remember { mutableIntStateOf(0) }
-    var isLoggedIn by remember { mutableStateOf(false) }
+    var isLoggedIn by remember {
+        val saved = prefs.getString("token", "") ?: ""
+        if (saved.isNotEmpty()) ApiClient.token = saved
+        mutableStateOf(saved.isNotEmpty())
+    }
 
     Scaffold(
         bottomBar = {
@@ -101,7 +143,8 @@ fun UserLoyaltyApp() {
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .padding(padding)
-                .padding(16.dp)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
         ) {
             when (selectedTab) {
                 0 -> CutScreen(isLoggedIn, cutRefreshTrigger)
@@ -116,7 +159,9 @@ fun UserLoyaltyApp() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CutScreen(isLoggedIn: Boolean, refreshTrigger: Int = 0) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     var stars by remember { mutableIntStateOf(0) }
     var n by remember { mutableIntStateOf(4) }
     var x by remember { mutableIntStateOf(28) }
@@ -138,11 +183,23 @@ fun CutScreen(isLoggedIn: Boolean, refreshTrigger: Int = 0) {
                 val o = arr.getJSONObject(i)
                 o.getString("created_at") to (o.getInt("is_free") == 1)
             }
+            val daysSince = if (res.isNull("daysSinceLastCut")) 0 else res.optInt("daysSinceLastCut", 0)
+            val delayDays = (x - daysSince).coerceAtLeast(0).toLong()
+            val work = OneTimeWorkRequestBuilder<CutReminderWorker>()
+                .setInitialDelay(delayDays, TimeUnit.DAYS)
+                .setInputData(workDataOf("x_days" to x))
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork("cut_reminder", ExistingWorkPolicy.REPLACE, work)
         }
     }
 
     LaunchedEffect(isLoggedIn, refreshTrigger) {
         if (!isLoggedIn) return@LaunchedEffect
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         isRefreshing = true
         loadCutsData()
         isRefreshing = false
@@ -164,7 +221,7 @@ fun CutScreen(isLoggedIn: Boolean, refreshTrigger: Int = 0) {
     }
 
     if (!isLoggedIn) {
-        Text("Sign in on the Account tab to view your cuts.", color = Color.Gray)
+        Text("Sign in on the Account tab to view your cuts.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
 
@@ -208,11 +265,11 @@ fun CutScreen(isLoggedIn: Boolean, refreshTrigger: Int = 0) {
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Card() {
                 Column(Modifier.padding(16.dp)) {
                     Text("Loyalty Progress", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text("$stars / $n stars toward your free cut", color = Color.Gray)
+                    Text("$stars / $n stars toward your free cut", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(
                         progress = { (stars.toFloat() / n.coerceAtLeast(1)).coerceIn(0f, 1f) },
@@ -235,7 +292,7 @@ fun CutScreen(isLoggedIn: Boolean, refreshTrigger: Int = 0) {
         }
         if (qrToken.isNotEmpty()) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Card() {
                     Column(
                         Modifier.fillMaxWidth().padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -252,13 +309,13 @@ fun CutScreen(isLoggedIn: Boolean, refreshTrigger: Int = 0) {
         }
         item { Text("Cut Timeline", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         items(cuts) { (date, isFree) ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Card() {
                 Row(
                     Modifier.fillMaxWidth().padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(date.take(10), fontWeight = FontWeight.Medium)
-                    Text(if (isFree) "Free Cut" else "Paid Cut", color = AccentGreen)
+                    Text(if (isFree) "Free Cut" else "Paid Cut", color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -270,6 +327,7 @@ fun CutScreen(isLoggedIn: Boolean, refreshTrigger: Int = 0) {
 fun StylesScreen(isLoggedIn: Boolean) {
     val scope = rememberCoroutineScope()
     var styles by remember { mutableStateOf(listOf<JSONObject>()) }
+    var selectedStyle by remember { mutableStateOf<JSONObject?>(null) }
 
     fun reload() {
         scope.launch {
@@ -283,7 +341,7 @@ fun StylesScreen(isLoggedIn: Boolean) {
     LaunchedEffect(isLoggedIn) { if (isLoggedIn) reload() }
 
     if (!isLoggedIn) {
-        Text("Sign in on the Account tab to view styles.", color = Color.Gray)
+        Text("Sign in on the Account tab to view styles.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
 
@@ -295,14 +353,15 @@ fun StylesScreen(isLoggedIn: Boolean) {
         items(styles, key = { it.getInt("id") }) { item ->
             val isFav = item.getInt("is_favorite") == 1
             val scale by animateFloatAsState(if (isFav) 1.2f else 1f, label = "favScale")
-            val starColor by animateColorAsState(if (isFav) Color(0xFFF59E0B) else Color.LightGray, label = "favColor")
+            val starColor by animateColorAsState(if (isFav) Color(0xFFF59E0B) else MaterialTheme.colorScheme.outline, label = "favColor")
             val imgUrl = item.getString("image_url").let {
                 if (it.startsWith("/")) "${ApiClient.BASE_URL}$it" else it
             }
 
             Card(
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.clickable { selectedStyle = item }
             ) {
                 Column {
                     AsyncImage(
@@ -333,6 +392,30 @@ fun StylesScreen(isLoggedIn: Boolean) {
             }
         }
     }
+
+    selectedStyle?.let { style ->
+        val fullUrl = style.getString("image_url").let {
+            if (it.startsWith("/")) "${ApiClient.BASE_URL}$it" else it
+        }
+        Dialog(onDismissRequest = { selectedStyle = null }) {
+            Card(shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    AsyncImage(
+                        model = fullUrl,
+                        contentDescription = style.getString("name"),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(style.getString("name"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { selectedStyle = null }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Close")
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -344,16 +427,17 @@ fun ReviewScreen(isLoggedIn: Boolean) {
     var status by remember { mutableStateOf("") }
 
     if (!isLoggedIn) {
-        Text("Sign in on the Account tab to leave a review.", color = Color.Gray)
+        Text("Sign in on the Account tab to leave a review.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
 
-    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card() {
         Column(Modifier.padding(16.dp)) {
             Text("Rate Your Experience", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 (1..5).forEach { s ->
-                    TextButton(onClick = {
+                    val selected = s <= rating
+                    IconButton(onClick = {
                         rating = s
                         if (s >= 4) {
                             scope.launch {
@@ -366,7 +450,12 @@ fun ReviewScreen(isLoggedIn: Boolean) {
                             }
                         }
                     }) {
-                        Text("★", fontSize = 28.sp, color = if (s <= rating) Color(0xFFF59E0B) else Color.LightGray)
+                        Icon(
+                            imageVector = if (selected) Icons.Filled.Star else Icons.Filled.StarBorder,
+                            contentDescription = "$s stars",
+                            tint = if (selected) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(34.dp)
+                        )
                     }
                 }
             }
@@ -391,21 +480,34 @@ fun ReviewScreen(isLoggedIn: Boolean) {
             }
             if (status.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text(status, color = AccentGreen)
+                Text(status, color = MaterialTheme.colorScheme.primary)
             }
         }
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun AccountScreen(isLoggedIn: Boolean, onAuthChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("user_auth_prefs", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
     var isRegister by remember { mutableStateOf(false) }
-    var email by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf(prefs.getString("saved_email", "") ?: "") }
     var password by remember { mutableStateOf("") }
     var referral by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var profile by remember { mutableStateOf<JSONObject?>(null) }
+
+    val autofill = LocalAutofill.current
+    val autofillTree = LocalAutofillTree.current
+    val emailNode = remember { AutofillNode(autofillTypes = listOf(AutofillType.EmailAddress, AutofillType.Username), onFill = { email = it }) }
+    val passNode = remember { AutofillNode(autofillTypes = listOf(AutofillType.Password), onFill = { password = it }) }
+    SideEffect {
+        autofillTree += emailNode
+        autofillTree += passNode
+    }
 
     LaunchedEffect(isLoggedIn) {
         if (isLoggedIn) {
@@ -414,17 +516,29 @@ fun AccountScreen(isLoggedIn: Boolean, onAuthChange: (Boolean) -> Unit) {
     }
 
     if (!isLoggedIn) {
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Card() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !isRegister, onClick = { isRegister = false }, label = { Text("Sign In") })
                     FilterChip(selected = isRegister, onClick = { isRegister = true }, label = { Text("Create Account") })
                 }
-                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
+                if (isRegister) {
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
+                }
+                OutlinedTextField(
+                    value = email, onValueChange = { email = it }, label = { Text("Email") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth()
+                        .onGloballyPositioned { emailNode.boundingBox = it.boundsInWindow() }
+                        .onFocusChanged { if (it.isFocused) autofill?.requestAutofillForNode(emailNode) else autofill?.cancelAutofillForNode(emailNode) }
+                )
                 OutlinedTextField(
                     value = password, onValueChange = { password = it },
                     label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth()
+                        .onGloballyPositioned { passNode.boundingBox = it.boundsInWindow() }
+                        .onFocusChanged { if (it.isFocused) autofill?.requestAutofillForNode(passNode) else autofill?.cancelAutofillForNode(passNode) }
                 )
                 if (isRegister) {
                     OutlinedTextField(value = referral, onValueChange = { referral = it }, label = { Text("Referral Code") }, modifier = Modifier.fillMaxWidth())
@@ -436,10 +550,18 @@ fun AccountScreen(isLoggedIn: Boolean, onAuthChange: (Boolean) -> Unit) {
                             runCatching {
                                 val path = if (isRegister) "/api/auth/register" else "/api/auth/login"
                                 val body = JSONObject().put("email", email).put("password", password)
-                                if (isRegister && referral.isNotBlank()) body.put("referral_code", referral)
+                                if (isRegister) {
+                                    if (name.isNotBlank()) body.put("name", name)
+                                    if (referral.isNotBlank()) body.put("referral_code", referral)
+                                }
                                 val res = ApiClient.postJson(path, body)
+                                val userObj = res.getJSONObject("user")
+                                if (userObj.getString("role") != "user") {
+                                    throw RuntimeException("Admin accounts cannot sign in here")
+                                }
                                 ApiClient.token = res.getString("token")
-                                profile = res.getJSONObject("user")
+                                prefs.edit().putString("token", ApiClient.token).putString("saved_email", email).apply()
+                                profile = userObj
                                 onAuthChange(true)
                             }.onFailure { error = it.message ?: "Error" }
                         }
@@ -451,14 +573,15 @@ fun AccountScreen(isLoggedIn: Boolean, onAuthChange: (Boolean) -> Unit) {
         }
     } else {
         val p = profile
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Card() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(p?.optString("email") ?: "", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text("Stars: ${p?.optInt("stars") ?: 0}  •  Referrals: ${p?.optInt("referrals_count") ?: 0}")
                 Text("Total Cuts: ${p?.optInt("total_cuts") ?: 0}  •  Free Claimed: ${p?.optInt("free_cuts_claimed") ?: 0}")
-                Text("Referral Code: ${p?.optString("referral_code") ?: ""}", fontWeight = FontWeight.SemiBold, color = AccentGreen)
+                Text("Referral Code: ${p?.optString("referral_code") ?: ""}", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                 Button(onClick = {
                     ApiClient.token = ""
+                    prefs.edit().remove("token").apply()
                     profile = null
                     onAuthChange(false)
                 }) { Text("Sign Out") }

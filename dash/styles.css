@@ -1,11 +1,59 @@
 :root {
   --accent: #1c1c1c;
+  --accent-text: #ffffff;
   --bg: #f8f8f6;
   --surface: #ffffff;
   --text: #18181b;
   --muted: #71717a;
   --border: #e4e4e7;
   --radius: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"], :root:not([data-theme]) {
+    --accent: #f4f4f5;
+    --accent-text: #18181b;
+    --bg: #121212;
+    --surface: #1e1e1e;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #2e2e32;
+  }
+}
+
+:root[data-theme="dark"] {
+  --accent: #f4f4f5;
+  --accent-text: #18181b;
+  --bg: #121212;
+  --surface: #1e1e1e;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --border: #2e2e32;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.theme-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.3rem 0.45rem;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.theme-btn .material-symbols-outlined { font-size: 18px; }
+.theme-btn.active {
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -59,7 +107,7 @@ body {
   border-radius: 8px; font-size: 0.875rem; font-weight: 500;
   color: var(--muted); cursor: pointer; white-space: nowrap;
 }
-.nav-btn.active { background: var(--accent); color: #fff; }
+.nav-btn.active { background: var(--accent); color: var(--accent-text); }
 
 main { padding: 1.25rem; flex: 1; }
 .tab-panel { display: none; }
@@ -97,7 +145,11 @@ label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.7
 input {
   width: 100%; margin-top: 0.35rem; padding: 0.65rem 0.75rem;
   border: 1px solid var(--border); border-radius: 10px; font: inherit;
-  background: var(--bg);
+  background: var(--bg); color: var(--text);
+}
+input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .inline-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -105,7 +157,7 @@ input {
 
 .btn-primary {
   width: 100%; padding: 0.7rem 1rem; border: none; border-radius: 10px;
-  background: var(--accent); color: #fff; font-weight: 600; cursor: pointer;
+  background: var(--accent); color: var(--accent-text); font-weight: 600; cursor: pointer;
 }
 .btn-ghost {
   padding: 0.5rem 0.9rem; border: 1px solid var(--border); border-radius: 8px;
