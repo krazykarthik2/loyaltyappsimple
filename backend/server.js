@@ -3,6 +3,7 @@ const cors = require('cors');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { Bonjour } = require('bonjour-service');
 const { db, hashPassword, verifyPassword } = require('./db');
 
 const app = express();
@@ -452,7 +453,12 @@ app.post('/api/admin/cuts/register', authMiddleware, adminMiddleware, (req, res)
 
 app.listen(PORT, () => {
   console.log(`Loyalty Reward backend running at http://localhost:${PORT}`);
-  console.log(`User App:  http://localhost:${PORT}/user`);
-  console.log(`Admin App: http://localhost:${PORT}/admin`);
-  console.log(`Dash App:  http://localhost:${PORT}/dash`);
+  console.log(`Dash App:  http://localhost:${PORT}/`);
+  try {
+    const bonjour = new Bonjour();
+    bonjour.publish({ name: 'barberloyalty', type: 'http', port: Number(PORT), host: 'barberloyalty.local' });
+    console.log(`mDNS active: http://barberloyalty.local:${PORT}/`);
+  } catch (err) {
+    console.log('mDNS publish skipped:', err.message);
+  }
 });
